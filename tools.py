@@ -15,9 +15,11 @@ load_dotenv()
 
 tavily = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
 
+# Get the current time in the format YYYY-MM-DD HH:MM:SS
 def get_current_time():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+# Get the current weather for a specific city
 def get_city_weather(city: str):
     url = f"http://wttr.in/{city}?format=4"
     response = requests.get(url)
@@ -26,6 +28,7 @@ def get_city_weather(city: str):
     else:
         return f"Could not retrieve weather information for {city}. Please try again later."
 
+# Get the user's current city based on their IP address
 def get_user_city() -> str:
     response = requests.get("https://ipwho.is/", timeout=10)
     response.raise_for_status()
@@ -37,6 +40,7 @@ def get_user_city() -> str:
 
     return data["city"]
 
+# Perform a basic arithmetic operation on two numbers
 def calculate(a: float, b: float, operation: str) -> float:
     if operation == "add":
         return a + b
@@ -50,6 +54,7 @@ def calculate(a: float, b: float, operation: str) -> float:
         return a / b
     raise ValueError("Invalid operation")
 
+# Convert a value from one unit to another
 def convert_unit(value: float, from_unit: str, to_unit: str) -> float:
     factors = {
         ("km", "miles"): 0.621371,
@@ -67,6 +72,7 @@ def convert_unit(value: float, from_unit: str, to_unit: str) -> float:
 
     return value * factor
 
+# Search Wikipedia for a given query and return the top 3 results
 def search_wikipedia(query: str) -> list:
     response = requests.get(
         "https://en.wikipedia.org/w/api.php",
@@ -85,6 +91,7 @@ def search_wikipedia(query: str) -> list:
 
     return response.json().get("query", {}).get("search", [])
 
+# Perform a web search using the Tavily API and return the top 3 results
 def web_search(query: str) -> list:
     response = tavily.search(
         query=query,
@@ -93,6 +100,7 @@ def web_search(query: str) -> list:
 
     return response["results"]
 
+# Extract the main content from a given URL using the Tavily API
 def extract_url(url: str) -> str:
     response = tavily.extract(urls=[url])
 
@@ -103,7 +111,7 @@ def extract_url(url: str) -> str:
 
 
 
-
+# Define the list of available tools
 TOOLS = [
     {
         "type": "function",
@@ -246,6 +254,7 @@ TOOLS = [
     }
 ]
 
+# Map function names to their corresponding implementations
 FUNCTION_NAME_TO_FUNCTION = {
     "get_current_time": get_current_time,
     "get_city_weather": get_city_weather,
@@ -257,6 +266,7 @@ FUNCTION_NAME_TO_FUNCTION = {
     "get_user_city": get_user_city
 }
 
+# Execute a tool call based on the provided tool_call object
 def run_tool(tool_call):
     func_name = tool_call.function.name
     func_args = json.loads(tool_call.function.arguments or "{}")
