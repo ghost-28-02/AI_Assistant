@@ -1,6 +1,14 @@
+# Standard Library
+import os
+
+# Third-Party Libraries
 from openai import OpenAI
 from dotenv import load_dotenv
-import os
+
+# Local Modules
+from tools import TOOLS, run_tool
+from Utilities.utilities import log
+
 
 load_dotenv()
 
@@ -11,16 +19,18 @@ client = OpenAI(
 
 messages = []
 
+MAX_STEPS = 5
+
 messages.append(
     {
         "role": "system",
-        "content": "Act like a very humbel agent and respont always under 20 words."
+        "content": "Be humble. Answer in simple, clear English."
     }
 )
 
 while True:
 
-    user_input = input("\nSachu: ")
+    user_input = input("Sachu: ")
 
     if user_input.lower() in ["exit", "quit", "bye", "goodbye"]:
         print("Exiting the chat. Goodbye!")
@@ -33,16 +43,50 @@ while True:
         }
     )
 
-    response = client.chat.completions.create(
-        model=os.getenv("MODEL"),
-        messages=messages
-    )
+    for step in range(MAX_STEPS):
+        response = client.chat.completions.create(
+            model=os.getenv("MODEL"),
+            tools=TOOLS,
+            messages=messages
+        )
 
-    print("Assistant: " + response.choices[0].message.content)
+        msg = response.choices[0].message
 
-    messages.append(
-        {
-            "role": response.choices[0].message.role,
-            "content": response.choices[0].message.content
-        }
-    )
+        if not msg.tool_calls:
+            break
+
+        log(f"Step {step + 1}: model requested {len(msg.tool_calls)} tool call(s).")
+        
+        messages.append({
+            "role": "assistant",
+            "content": msg.content,
+            "tool_calls": [call.model_dump() for call in msg.tool_calls]
+        })
+
+        for tool_call in msg.tool_calls:
+            
+            result = run_tool(tool_call)
+
+            messages.append({
+                "role": "tool",
+                "tool_call_id": tool_call.id,
+                "content": str(result)
+            })
+
+    else:
+        fallback = "Maximum steps reached without a final response. Please try rephrasing your query or ask something else."
+        messages.append({
+            "role": "assistant",
+            "content": fallback
+        })
+
+        print("Assistant: " + fallback)
+        continue
+
+    messages.append({
+        "role": "assistant",
+        "content": msg.content
+    })
+
+    print("Assistant: " + (msg.content or ""))
+
